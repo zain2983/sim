@@ -193,8 +193,8 @@ jobs:
         run: helm test sim --namespace sim --timeout 5m
 
       # After the test, so it also explains a failed probe, not only a failed
-      # install. A failed test pod is kept (the hook deletes it only on success),
-      # so its log says which URL refused.
+      # install. The test pods are kept until the next helm test, so their logs
+      # say which URL refused.
       - name: Diagnostics on failure
         if: failure()
         run: |
