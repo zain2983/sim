@@ -644,6 +644,15 @@ kubectl --namespace sim logs deploy/sim-app -c migrations
 
 ---
 
+## Upgrading to 1.21.0
+
+These apply only with `sandbox.kubernetes.enabled: true`.
+
+* **The sandbox quota is derived.** `sandbox.kubernetes.quota.cpu`, `memory`, and `ephemeralStorage` now default to empty, meaning `quota.pods` x (`resources` + the pod's RuntimeClass overhead). Overhead comes from `runtimeClass.overhead.podFixed` when the chart creates the RuntimeClass, or else from the new `quota.overheadPerPod`. A value you set still wins, but the chart now refuses one below that floor, which would have refused sandboxes before `quota.pods` ran. Each sandbox's share is rounded up to a whole millicore or byte, as Kubernetes rounds it. With the default `pods` and `resources` and no overhead the rendered quota is unchanged (20 CPU, 40Gi, 80Gi).
+* **`prePull` no longer needs a pinned function image** with a published chart. Without `images.function.tag` or `digest`, the DaemonSet holds the function image the chart's appVersion runs (`files/sandbox-images.json`, written when the chart is published, on `global.imageRegistry`), and the app is not pinned to it, so both move on upgrade. If you set `images.function.tag` only for `prePull`, unset it. A chart installed from a git checkout carries no such file, and `prePull` there still needs `images.function.tag` or `digest`, as it does when `app.image.tag` or `digest` points at another release.
+* **The restricted egress profile's default DNS also allows the node-local caches** at 169.254.20.10 (GKE NodeLocal DNSCache, the Autopilot default) and 169.254.10.10 and 169.254.10.11 (AKS LocalDNS). A non-empty `egress.dns` still replaces the default.
+* **New checks.** The chart refuses `TRIGGER_DEV_ENABLED` set to `true` or `1` in `app.env` or `app.envDefaults` (Trigger.dev workers cannot reach sandbox pods). The install notes warn when `cronjobs.enabled` or `cronjobs.jobs.cleanupSessionSandboxes.enabled` is off, since idle session pods would then run to their 24-hour cap.
+
 ## Upgrading to 1.16.0
 
 * **The `copilot` service runs the TypeScript Mothership image.** Its settings follow that image, and the chart fails to render with an old name, naming the new one:
